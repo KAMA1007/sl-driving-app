@@ -716,3 +716,4 @@ export const questionBank: Question[] = [
 ];
 
 export const questions = questionBank;
+export const sampleQuestions = questionBank;
