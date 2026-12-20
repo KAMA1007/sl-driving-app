@@ -1,27 +1,32 @@
 import { useEffect, useRef, useState } from 'react';
+import { Clock } from 'lucide-react';
 import { formatTime } from '../lib/quizUtils';
 
 interface Props {
-  endsAt: number; // timestamp (ms)
+  /** Absolute end time (ms since epoch). Survives tab sleeping and page reloads. */
+  endsAt: number;
   onExpire: () => void;
+  label: string;
 }
 
-export default function Timer({ endsAt, onExpire }: Props) {
-  const [left, setLeft] = useState(() => Math.max(0, Math.ceil((endsAt - Date.now()) / 1000)));
-  const cb = useRef(onExpire);
+const secondsLeft = (endsAt: number) => Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+
+export default function Timer({ endsAt, onExpire, label }: Props) {
+  const [left, setLeft] = useState(() => secondsLeft(endsAt));
+  const expire = useRef(onExpire);
 
   useEffect(() => {
-    cb.current = onExpire;
+    expire.current = onExpire;
   });
 
   useEffect(() => {
     let fired = false;
     const tick = () => {
-      const s = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+      const s = secondsLeft(endsAt);
       setLeft(s);
       if (s === 0 && !fired) {
         fired = true;
-        cb.current();
+        expire.current();
       }
     };
     tick();
@@ -29,15 +34,19 @@ export default function Timer({ endsAt, onExpire }: Props) {
     return () => clearInterval(id);
   }, [endsAt]);
 
+  const low = left <= 300;
   return (
     <span
-      className={`font-mono text-sm font-semibold px-3 py-1 rounded-full border ${
-        left <= 300
-          ? 'text-rose-300 border-rose-500/40 bg-rose-500/10'
-          : 'text-slate-200 border-slate-600 bg-slate-800'
+      role="timer"
+      aria-label={label}
+      className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3 font-mono text-sm font-bold ${
+        low
+          ? 'border-rose-500 bg-rose-50 text-rose-800 dark:bg-rose-950 dark:text-rose-200'
+          : 'border-slate-300 bg-white text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100'
       }`}
     >
-      ⏱ {formatTime(left)}
+      <Clock className="h-4 w-4" aria-hidden="true" />
+      {formatTime(left)}
     </span>
   );
 }

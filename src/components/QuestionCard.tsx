@@ -1,151 +1,90 @@
-import { CheckCircle2, XCircle, Lightbulb } from 'lucide-react';
-import { useQuizStore } from '../store/useQuizStore';
-import type { Language, Question } from '../types/quiz';
+import { CheckCircle2, Lightbulb, XCircle } from 'lucide-react';
+import { card, chip, focusRing } from '../lib/styles';
 import { ui } from '../lib/ui';
+import type { Language, Question } from '../types/quiz';
 import TrafficSign from './TrafficSign';
 
 interface Props {
+  /** Question with options already in display order (see presentQuestion). */
   question: Question;
   language: Language;
   index: number;
   total: number;
+  /** Display position of the selected option. */
   selected?: number;
+  /** Show correct/incorrect feedback (practice). */
   reveal: boolean;
   locked: boolean;
-  onSelect: (answerIndex: number) => void;
+  onSelect: (displayIndex: number) => void;
 }
 
-const OPTION_LETTERS = ['A', 'B', 'C', 'D'] as const;
+const LETTERS = ['A', 'B', 'C', 'D'];
 
-export default function QuestionCard({
-  question,
-  language,
-  index,
-  total,
-  selected,
-  reveal,
-  locked,
-  onSelect,
-}: Props) {
-  const theme = useQuizStore((s) => s.theme);
-  const isDark = theme === 'dark';
+function optionClass(state: 'idle' | 'selected' | 'correct' | 'wrong' | 'dim'): string {
+  const base = `flex min-h-14 w-full items-center gap-3 rounded-xl border-2 p-3 text-left text-base transition-colors disabled:cursor-default ${focusRing}`;
+  switch (state) {
+    case 'correct':
+      return `${base} border-emerald-600 bg-emerald-50 text-emerald-950 dark:border-emerald-500 dark:bg-emerald-950 dark:text-emerald-50`;
+    case 'wrong':
+      return `${base} border-rose-600 bg-rose-50 text-rose-950 dark:border-rose-500 dark:bg-rose-950 dark:text-rose-50`;
+    case 'selected':
+      return `${base} border-blue-600 bg-blue-50 text-slate-900 dark:border-blue-400 dark:bg-blue-950 dark:text-slate-50`;
+    case 'dim':
+      return `${base} border-slate-200 bg-white text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400`;
+    default:
+      return `${base} border-slate-200 bg-white text-slate-900 hover:border-blue-500 hover:bg-blue-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800`;
+  }
+}
+
+export default function QuestionCard({ question, language, index, total, selected, reveal, locked, onSelect }: Props) {
   const t = ui[language];
   const answered = selected !== undefined;
+  const isCorrect = answered && selected === question.correctAnswerIndex;
 
   return (
-    <div
-      className={`rounded-2xl p-5 sm:p-6 border shadow-xl transition-colors ${
-        isDark
-          ? 'bg-slate-800/95 border-slate-700/80'
-          : 'bg-white border-slate-200 shadow-slate-200/60'
-      }`}
-    >
-      <div className="flex items-center justify-between gap-2 mb-4">
-        <span
-          className={`inline-flex items-center text-xs font-semibold tracking-wider px-3 py-1 rounded-full border ${
-            isDark
-              ? 'text-blue-400 bg-blue-500/10 border-blue-500/20'
-              : 'text-blue-700 bg-blue-50 border-blue-200'
-          }`}
-        >
-          {t.questionOf(index + 1, total)}
-        </span>
-        <span
-          className={`text-[11px] font-medium px-2.5 py-0.5 rounded-md ${
-            isDark ? 'bg-slate-700/70 text-slate-400' : 'bg-slate-100 text-slate-500'
-          }`}
-        >
+    <article className={`${card} p-5 sm:p-6`}>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <span className={chip}>{t.questionOf(index + 1, total)}</span>
+        <span className={`${chip} !bg-blue-100 !text-blue-800 dark:!bg-blue-950 dark:!text-blue-200`}>
           {t[question.category]}
         </span>
       </div>
 
-      {(question.signId || question.image) && (
-        <div
-          className={`my-4 p-5 rounded-xl border flex justify-center items-center ${
-            isDark
-              ? 'bg-slate-900/90 border-slate-700/80'
-              : 'bg-slate-50 border-slate-200'
-          }`}
-        >
-          {question.signId ? (
-            <TrafficSign signId={question.signId} className="w-32 h-32 drop-shadow-md" />
-          ) : (
-            <img src={question.image} alt="" className="h-36 object-contain" />
-          )}
+      {question.signId && (
+        <div className="mb-5 flex justify-center rounded-xl border border-slate-200 bg-slate-100 p-4 dark:border-slate-800 dark:bg-slate-950">
+          <TrafficSign signId={question.signId} label={t.signAlt} className="h-32 w-32" />
         </div>
       )}
 
-      <h2
-        className={`text-base sm:text-lg font-semibold mb-5 leading-relaxed ${
-          isDark ? 'text-slate-100' : 'text-slate-800'
-        }`}
-      >
+      <h2 id={`q-${question.id}`} className="mb-5 text-lg font-semibold leading-relaxed">
         {question.question[language]}
       </h2>
 
-      <div className="space-y-3">
-        {question.options[language].map((opt, idx) => {
-          const isSelected = selected === idx;
-          const isCorrect = idx === question.correctAnswerIndex;
-
-          let cardStyle = isDark
-            ? 'bg-slate-700/60 hover:bg-slate-700 border-slate-600/80 text-slate-200'
-            : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700';
-
-          let badgeStyle = isDark
-            ? 'bg-slate-800 text-slate-300 border-slate-600'
-            : 'bg-white text-slate-600 border-slate-300';
-
-          if (reveal && answered) {
-            if (isCorrect) {
-              cardStyle = isDark
-                ? 'bg-emerald-950/90 border-emerald-500 text-emerald-100 font-medium'
-                : 'bg-emerald-50 border-emerald-500 text-emerald-950 font-medium';
-              badgeStyle = 'bg-emerald-600 text-white border-emerald-500';
-            } else if (isSelected) {
-              cardStyle = isDark
-                ? 'bg-rose-950/90 border-rose-500 text-rose-100'
-                : 'bg-rose-50 border-rose-500 text-rose-950';
-              badgeStyle = 'bg-rose-600 text-white border-rose-500';
-            } else {
-              cardStyle = isDark
-                ? 'bg-slate-800/40 border-slate-700/50 text-slate-500'
-                : 'bg-slate-50/50 border-slate-200/60 text-slate-400';
-            }
-          } else if (isSelected) {
-            cardStyle = isDark
-              ? 'bg-blue-900/70 border-blue-400 text-white font-medium'
-              : 'bg-blue-50 border-blue-500 text-blue-950 font-medium';
-            badgeStyle = 'bg-blue-600 text-white border-blue-500';
-          }
-
+      <div role="group" aria-labelledby={`q-${question.id}`} className="space-y-3">
+        {question.options[language].map((opt, i) => {
+          const isRight = i === question.correctAnswerIndex;
+          const isPicked = selected === i;
+          let state: Parameters<typeof optionClass>[0] = 'idle';
+          if (reveal && answered) state = isRight ? 'correct' : isPicked ? 'wrong' : 'dim';
+          else if (isPicked) state = 'selected';
           return (
             <button
-              key={idx}
-              onClick={() => onSelect(idx)}
+              key={i}
+              type="button"
               disabled={locked}
-              className={`w-full text-left p-3.5 sm:p-4 rounded-xl border transition-all duration-150 flex items-center justify-between gap-3 active:scale-[0.99] ${cardStyle}`}
+              aria-pressed={isPicked}
+              onClick={() => onSelect(i)}
+              className={optionClass(state)}
             >
-              <div className="flex items-start gap-3">
-                <span
-                  className={`w-7 h-7 rounded-lg border text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 transition-colors ${badgeStyle}`}
-                >
-                  {OPTION_LETTERS[idx]}
-                </span>
-                <span className="text-sm leading-snug">{opt}</span>
-              </div>
-
-              {reveal && answered && isCorrect && (
-                <CheckCircle2
-                  aria-label={t.correct}
-                  className="w-5 h-5 text-emerald-500 shrink-0"
-                />
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-slate-200 text-sm font-bold text-slate-800 dark:bg-slate-700 dark:text-slate-100">
+                {LETTERS[i]}
+              </span>
+              <span className="flex-1">{opt}</span>
+              {reveal && answered && isRight && (
+                <CheckCircle2 className="h-6 w-6 shrink-0 text-emerald-700 dark:text-emerald-400" aria-label={t.correct} />
               )}
-              {reveal && answered && isSelected && !isCorrect && (
-                <XCircle
-                  aria-label={t.wrong}
-                  className="w-5 h-5 text-rose-500 shrink-0"
-                />
+              {reveal && answered && isPicked && !isRight && (
+                <XCircle className="h-6 w-6 shrink-0 text-rose-700 dark:text-rose-400" aria-label={t.wrong} />
               )}
             </button>
           );
@@ -153,26 +92,19 @@ export default function QuestionCard({
       </div>
 
       {reveal && answered && (
-        <div
-          className={`mt-5 p-4 rounded-xl border text-sm leading-relaxed flex items-start gap-3 ${
-            isDark
-              ? 'bg-blue-950/50 border-blue-500/30 text-blue-200'
-              : 'bg-blue-50/80 border-blue-200 text-blue-900'
-          }`}
-        >
-          <Lightbulb className="w-5 h-5 text-blue-500 shrink-0 mt-0.5" />
-          <div>
-            <strong
-              className={`block mb-1 font-semibold ${
-                isDark ? 'text-blue-400' : 'text-blue-700'
-              }`}
-            >
+        <div role="status" aria-live="polite" className="mt-5 space-y-3">
+          <p className={`text-base font-bold ${isCorrect ? 'text-emerald-800 dark:text-emerald-300' : 'text-rose-800 dark:text-rose-300'}`}>
+            {isCorrect ? t.correct : t.wrong}
+          </p>
+          <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm leading-relaxed text-slate-800 dark:border-blue-900 dark:bg-blue-950 dark:text-slate-200">
+            <div className="mb-1 flex items-center gap-2 font-bold text-blue-800 dark:text-blue-300">
+              <Lightbulb className="h-4 w-4" aria-hidden="true" />
               {t.explanation}
-            </strong>
+            </div>
             {question.explanation[language]}
           </div>
         </div>
       )}
-    </div>
+    </article>
   );
 }

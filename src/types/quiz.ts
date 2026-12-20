@@ -1,11 +1,19 @@
-export type Language = 'si' | 'ta' | 'en';
-export type QuizCategory =
-  | 'road_signs'
-  | 'road_markings'
-  | 'hand_signals'
-  | 'rules_regulations'
-  | 'general_knowledge';
-export type QuizMode = 'practice' | 'exam' | 'revision';
+export const LANGUAGES = ['si', 'en', 'ta'] as const;
+export type Language = (typeof LANGUAGES)[number];
+
+export const CATEGORIES = [
+  'road_signs',
+  'road_markings',
+  'hand_signals',
+  'rules_regulations',
+  'general_knowledge',
+] as const;
+export type QuizCategory = (typeof CATEGORIES)[number];
+
+export const QUIZ_MODES = ['practice', 'exam', 'revision'] as const;
+export type QuizMode = (typeof QUIZ_MODES)[number];
+
+export type Theme = 'dark' | 'light';
 
 export type TrafficSignId =
   | 'stop'
@@ -26,16 +34,19 @@ export type TrafficSignId =
 
 export type LocalizedText = Record<Language, string>;
 export type FourOptions = [string, string, string, string];
+export type AnswerIndex = 0 | 1 | 2 | 3;
 
 export interface Question {
   id: string;
   category: QuizCategory;
   signId?: TrafficSignId;
-  image?: string;
   question: LocalizedText;
   options: Record<Language, FourOptions>;
-  correctAnswerIndex: 0 | 1 | 2 | 3;
+  /** Index into the options as authored. The UI shuffles the display order at runtime. */
+  correctAnswerIndex: AnswerIndex;
   explanation: LocalizedText;
+  /** Set to true once the content has been verified against the official DMT material. */
+  reviewed?: boolean;
 }
 
 export interface ExamAttempt {
@@ -46,6 +57,7 @@ export interface ExamAttempt {
   totalQuestions: number;
   timeSpentSeconds: number;
   questionIds: string[];
+  /** Answers are stored as authored option indices (not display positions). */
   userAnswers: Record<string, number>;
   isPassed?: boolean;
 }

@@ -2,14 +2,16 @@ import type { TrafficSignId } from '../types/quiz';
 
 interface Props {
   signId: TrafficSignId;
+  /** Generic, translated label. Must NOT name the sign, otherwise screen readers reveal the answer. */
+  label: string;
   className?: string;
 }
 
-export default function TrafficSign({ signId, className = 'w-32 h-32' }: Props) {
+export default function TrafficSign({ signId, label, className = 'w-32 h-32' }: Props) {
   switch (signId) {
     case 'stop':
       return (
-        <svg viewBox="0 0 120 120" className={className} role="img" aria-label="Stop Sign">
+        <svg viewBox="0 0 120 120" className={className} role="img" aria-label={label}>
           <polygon
             points="38,8 82,8 112,38 112,82 82,112 38,112 8,82 8,38"
             fill="#DC2626"
@@ -32,7 +34,7 @@ export default function TrafficSign({ signId, className = 'w-32 h-32' }: Props) 
 
     case 'give_way':
       return (
-        <svg viewBox="0 0 120 120" className={className} role="img" aria-label="Give Way Sign">
+        <svg viewBox="0 0 120 120" className={className} role="img" aria-label={label}>
           <polygon
             points="12,20 108,20 60,105"
             fill="#FFFFFF"
@@ -45,7 +47,7 @@ export default function TrafficSign({ signId, className = 'w-32 h-32' }: Props) 
 
     case 'no_entry':
       return (
-        <svg viewBox="0 0 120 120" className={className} role="img" aria-label="No Entry Sign">
+        <svg viewBox="0 0 120 120" className={className} role="img" aria-label={label}>
           <circle cx="60" cy="60" r="50" fill="#DC2626" stroke="#FFFFFF" strokeWidth="3" />
           <rect x="24" y="51" width="72" height="18" rx="3" fill="#FFFFFF" />
         </svg>
@@ -53,7 +55,7 @@ export default function TrafficSign({ signId, className = 'w-32 h-32' }: Props) 
 
     case 'speed_50':
       return (
-        <svg viewBox="0 0 120 120" className={className} role="img" aria-label="Speed Limit 50">
+        <svg viewBox="0 0 120 120" className={className} role="img" aria-label={label}>
           <circle cx="60" cy="60" r="48" fill="#FFFFFF" stroke="#DC2626" strokeWidth="10" />
           <text
             x="60"
@@ -71,7 +73,7 @@ export default function TrafficSign({ signId, className = 'w-32 h-32' }: Props) 
 
     case 'no_parking':
       return (
-        <svg viewBox="0 0 120 120" className={className} role="img" aria-label="No Parking Sign">
+        <svg viewBox="0 0 120 120" className={className} role="img" aria-label={label}>
           <circle cx="60" cy="60" r="48" fill="#1D4ED8" stroke="#DC2626" strokeWidth="10" />
           <line x1="27" y1="27" x2="93" y2="93" stroke="#DC2626" strokeWidth="10" />
         </svg>
@@ -79,7 +81,7 @@ export default function TrafficSign({ signId, className = 'w-32 h-32' }: Props) 
 
     case 'no_stopping':
       return (
-        <svg viewBox="0 0 120 120" className={className} role="img" aria-label="No Stopping Sign">
+        <svg viewBox="0 0 120 120" className={className} role="img" aria-label={label}>
           <circle cx="60" cy="60" r="48" fill="#1D4ED8" stroke="#DC2626" strokeWidth="10" />
           <line x1="27" y1="27" x2="93" y2="93" stroke="#DC2626" strokeWidth="10" />
           <line x1="93" y1="27" x2="27" y2="93" stroke="#DC2626" strokeWidth="10" />
@@ -88,7 +90,7 @@ export default function TrafficSign({ signId, className = 'w-32 h-32' }: Props) 
 
     case 'sharp_left':
       return (
-        <svg viewBox="0 0 120 120" className={className} role="img" aria-label="Sharp Left Curve">
+        <svg viewBox="0 0 120 120" className={className} role="img" aria-label={label}>
           <polygon
             points="60,14 110,102 10,102"
             fill="#FFFFFF"
@@ -109,7 +111,7 @@ export default function TrafficSign({ signId, className = 'w-32 h-32' }: Props) 
 
     case 'pedestrian_crossing':
       return (
-        <svg viewBox="0 0 120 120" className={className} role="img" aria-label="Pedestrian Crossing Ahead">
+        <svg viewBox="0 0 120 120" className={className} role="img" aria-label={label}>
           <polygon
             points="60,14 110,102 10,102"
             fill="#FFFFFF"
@@ -132,7 +134,7 @@ export default function TrafficSign({ signId, className = 'w-32 h-32' }: Props) 
 
     case 'road_narrow':
       return (
-        <svg viewBox="0 0 120 120" className={className} role="img" aria-label="Road Narrows Ahead">
+        <svg viewBox="0 0 120 120" className={className} role="img" aria-label={label}>
           <polygon
             points="60,14 110,102 10,102"
             fill="#FFFFFF"
@@ -153,7 +155,7 @@ export default function TrafficSign({ signId, className = 'w-32 h-32' }: Props) 
 
     case 'compulsory_left':
       return (
-        <svg viewBox="0 0 120 120" className={className} role="img" aria-label="Turn Left Compulsory">
+        <svg viewBox="0 0 120 120" className={className} role="img" aria-label={label}>
           <circle cx="60" cy="60" r="50" fill="#1D4ED8" stroke="#FFFFFF" strokeWidth="3" />
           <path
             d="M84 60 H38 M54 44 L36 60 L54 76"
@@ -168,7 +170,7 @@ export default function TrafficSign({ signId, className = 'w-32 h-32' }: Props) 
 
     case 'roundabout':
       return (
-        <svg viewBox="0 0 120 120" className={className} role="img" aria-label="Roundabout Compulsory">
+        <svg viewBox="0 0 120 120" className={className} role="img" aria-label={label}>
           <circle cx="60" cy="60" r="50" fill="#1D4ED8" stroke="#FFFFFF" strokeWidth="3" />
           <circle
             cx="60"
@@ -187,7 +189,7 @@ export default function TrafficSign({ signId, className = 'w-32 h-32' }: Props) 
 
     case 'double_white_line':
       return (
-        <svg viewBox="0 0 120 120" className={className} role="img" aria-label="Double Continuous White Lines">
+        <svg viewBox="0 0 120 120" className={className} role="img" aria-label={label}>
           <rect x="14" y="14" width="92" height="92" rx="14" fill="#334155" />
           <line x1="55" y1="22" x2="55" y2="98" stroke="#FFFFFF" strokeWidth="4" />
           <line x1="65" y1="22" x2="65" y2="98" stroke="#FFFFFF" strokeWidth="4" />
@@ -196,7 +198,7 @@ export default function TrafficSign({ signId, className = 'w-32 h-32' }: Props) 
 
     case 'broken_white_line':
       return (
-        <svg viewBox="0 0 120 120" className={className} role="img" aria-label="Broken White Center Line">
+        <svg viewBox="0 0 120 120" className={className} role="img" aria-label={label}>
           <rect x="14" y="14" width="92" height="92" rx="14" fill="#334155" />
           <line
             x1="60"
@@ -212,7 +214,7 @@ export default function TrafficSign({ signId, className = 'w-32 h-32' }: Props) 
 
     case 'hand_slow_down':
       return (
-        <svg viewBox="0 0 120 120" className={className} role="img" aria-label="Driver Hand Signal Slow Down">
+        <svg viewBox="0 0 120 120" className={className} role="img" aria-label={label}>
           <rect x="12" y="12" width="96" height="96" rx="14" fill="#1E293B" />
           <rect x="22" y="34" width="32" height="52" rx="6" fill="#3B82F6" />
           <path
@@ -233,7 +235,7 @@ export default function TrafficSign({ signId, className = 'w-32 h-32' }: Props) 
 
     case 'hand_turn_right':
       return (
-        <svg viewBox="0 0 120 120" className={className} role="img" aria-label="Driver Hand Signal Turn Right">
+        <svg viewBox="0 0 120 120" className={className} role="img" aria-label={label}>
           <rect x="12" y="12" width="96" height="96" rx="14" fill="#1E293B" />
           <rect x="22" y="34" width="32" height="52" rx="6" fill="#3B82F6" />
           <path
