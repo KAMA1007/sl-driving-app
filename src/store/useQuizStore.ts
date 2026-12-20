@@ -1,42 +1,43 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { ExamAttempt, Language, Question, QuizMode } from '../types/quiz';
+import { EXAM_SECONDS, MAX_ATTEMPTS_STORED, PASS_PERCENT, STORAGE_KEY, STORAGE_VERSION } from '../lib/config';
+import { newOptionOrder, percent, questionById } from '../lib/quizUtils';
+import { uid } from '../lib/uid';
+import type { ExamAttempt, Language, Question, QuizMode, Theme } from '../types/quiz';
+import { sanitizePersisted } from './persistence';
+import type { PersistedState, Session, View } from './persistence';
 
-export const PASS_PERCENT = 75; // DMT නිල අගය බලලා වෙනස් කරන්න
-export const EXAM_SECONDS = 45 * 60;
+export type { Session, View };
 
-export type View = 'home' | 'quiz' | 'results';
-export type Theme = 'dark' | 'light';
-
-interface Session {
-  mode: QuizMode;
-  questionIds: string[];
-  answers: Record<string, number>;
-  index: number;
-  startedAt: number;
-  endsAt: number | null; // exam only (timestamp)
-}
-
-interface QuizState {
-  language: Language;
-  theme: Theme;
-  view: View;
-  session: Session | null;
-  lastAttempt: ExamAttempt | null;
-  attempts: ExamAttempt[];
-  mistakeIds: string[];
-
+interface QuizActions {
   setLanguage: (lang: Language) => void;
   toggleTheme: () => void;
   startSession: (mode: QuizMode, questionIds: string[]) => void;
+  /** answerIndex is the authored option index (not the display position). */
   selectAnswer: (question: Question, answerIndex: number) => void;
+  goTo: (index: number) => void;
   next: () => void;
   prev: () => void;
-  finish: (questions: Question[]) => void;
+  toggleFlag: (questionId: string) => void;
+  finish: () => void;
+  /** Auto-finishes an exam whose time ran out while the app was closed. */
+  resumeCheck: () => void;
   goHome: () => void;
+  resetProgress: () => void;
 }
 
-function updateMistakes(ids: string[], qid: string, correct: boolean) {
+export type QuizState = PersistedState & QuizActions;
+
+function initialTheme(): Theme {
+  try {
+    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: light)').matches) return 'light';
+  } catch {
+    /* ignore */
+  }
+  return 'dark';
+}
+
+function updateMistakes(ids: string[], qid: string, correct: boolean): string[] {
   const has = ids.includes(qid);
   if (correct) return has ? ids.filter((i) => i !== qid) : ids;
   return has ? ids : [...ids, qid];
@@ -46,7 +47,7 @@ export const useQuizStore = create<QuizState>()(
   persist(
     (set, get) => ({
       language: 'si',
-      theme: 'dark', // Default Dark mode
+      theme: initialTheme(),
       view: 'home',
       session: null,
       lastAttempt: null,
@@ -54,84 +55,92 @@ export const useQuizStore = create<QuizState>()(
       mistakeIds: [],
 
       setLanguage: (language) => set({ language }),
-
-      toggleTheme: () =>
-        set((state) => ({ theme: state.theme === 'dark' ? 'light' : 'dark' })),
+      toggleTheme: () => set((s) => ({ theme: s.theme === 'dark' ? 'light' : 'dark' })),
 
       startSession: (mode, questionIds) => {
-        if (questionIds.length === 0) return;
+        const ids = questionIds.filter((id) => questionById.has(id));
+        if (ids.length === 0) return;
         const now = Date.now();
         set({
           view: 'quiz',
           session: {
             mode,
-            questionIds,
+            questionIds: ids,
             answers: {},
             index: 0,
             startedAt: now,
             endsAt: mode === 'exam' ? now + EXAM_SECONDS * 1000 : null,
+            optionOrder: Object.fromEntries(ids.map((id) => [id, newOptionOrder()])),
+            flagged: [],
           },
         });
       },
 
       selectAnswer: (question, answerIndex) => {
         const { session, mistakeIds } = get();
-        if (!session) return;
-        const answered = session.answers[question.id] !== undefined;
-        if (answered && session.mode !== 'exam') return; // practice: lock after first pick
-
+        if (!session || !Number.isInteger(answerIndex) || answerIndex < 0 || answerIndex > 3) return;
+        if (!session.questionIds.includes(question.id)) return;
+        const isExam = session.mode === 'exam';
+        if (!isExam && session.answers[question.id] !== undefined) return; // practice: locked after first pick
         const correct = answerIndex === question.correctAnswerIndex;
         set({
           session: { ...session, answers: { ...session.answers, [question.id]: answerIndex } },
-          // exam එකේ mistakes update වෙන්නේ finish වෙද්දී
-          mistakeIds:
-            session.mode === 'exam' ? mistakeIds : updateMistakes(mistakeIds, question.id, correct),
+          // exam: mistakes are recorded when the exam is finished
+          mistakeIds: isExam ? mistakeIds : updateMistakes(mistakeIds, question.id, correct),
         });
       },
 
-      next: () => {
+      goTo: (index) => {
         const { session } = get();
         if (!session) return;
         const last = session.questionIds.length - 1;
-        set({ session: { ...session, index: Math.min(session.index + 1, last) } });
+        set({ session: { ...session, index: Math.min(Math.max(Math.trunc(index), 0), last) } });
       },
-
+      next: () => {
+        const { session } = get();
+        if (session) get().goTo(session.index + 1);
+      },
       prev: () => {
         const { session } = get();
-        if (!session) return;
-        set({ session: { ...session, index: Math.max(session.index - 1, 0) } });
+        if (session) get().goTo(session.index - 1);
       },
 
-      finish: (questions) => {
+      toggleFlag: (questionId) => {
+        const { session } = get();
+        if (!session || !session.questionIds.includes(questionId)) return;
+        const flagged = session.flagged.includes(questionId)
+          ? session.flagged.filter((f) => f !== questionId)
+          : [...session.flagged, questionId];
+        set({ session: { ...session, flagged } });
+      },
+
+      finish: () => {
         const { session, attempts, mistakeIds } = get();
         if (!session) return;
-
-        const byId = new Map(questions.map((q) => [q.id, q]));
         let score = 0;
         let mistakes = mistakeIds;
         for (const id of session.questionIds) {
-          const q = byId.get(id);
+          const q = questionById.get(id);
           if (!q) continue;
           const ok = session.answers[id] === q.correctAnswerIndex;
           if (ok) score++;
           if (session.mode === 'exam') mistakes = updateMistakes(mistakes, id, ok);
         }
-
         const total = session.questionIds.length;
+        const elapsed = Math.round((Date.now() - session.startedAt) / 1000);
         const attempt: ExamAttempt = {
-          id: crypto.randomUUID(),
+          id: uid(),
           timestamp: Date.now(),
           mode: session.mode,
           score,
           totalQuestions: total,
-          timeSpentSeconds: Math.round((Date.now() - session.startedAt) / 1000),
+          timeSpentSeconds: session.mode === 'exam' ? Math.min(elapsed, EXAM_SECONDS) : Math.max(elapsed, 0),
           questionIds: session.questionIds,
           userAnswers: session.answers,
-          ...(session.mode === 'exam' ? { isPassed: (score / total) * 100 >= PASS_PERCENT } : {}),
+          ...(session.mode === 'exam' ? { isPassed: percent(score, total) >= PASS_PERCENT } : {}),
         };
-
         set({
-          attempts: [attempt, ...attempts].slice(0, 50),
+          attempts: [attempt, ...attempts].slice(0, MAX_ATTEMPTS_STORED),
           mistakeIds: mistakes,
           lastAttempt: attempt,
           session: null,
@@ -139,16 +148,33 @@ export const useQuizStore = create<QuizState>()(
         });
       },
 
+      resumeCheck: () => {
+        const { session } = get();
+        if (session?.endsAt && Date.now() >= session.endsAt) get().finish();
+      },
+
       goHome: () => set({ view: 'home', session: null }),
+      resetProgress: () =>
+        set({ attempts: [], mistakeIds: [], lastAttempt: null, session: null, view: 'home' }),
     }),
     {
-      name: 'sl-driving-quiz',
-      partialize: (s) => ({
+      name: STORAGE_KEY,
+      version: STORAGE_VERSION,
+      partialize: (s): PersistedState => ({
         language: s.language,
-        theme: s.theme, // theme එකත් localStorage එකේ save වේ
+        theme: s.theme,
+        view: s.view,
+        session: s.session,
+        lastAttempt: s.lastAttempt,
         attempts: s.attempts,
         mistakeIds: s.mistakeIds,
       }),
-    }
-  )
+      migrate: (persisted) => persisted as PersistedState,
+      // Never trust stored data: validate every field before it reaches the app.
+      merge: (persisted, current) => ({
+        ...current,
+        ...sanitizePersisted(persisted, (id) => questionById.has(id)),
+      }),
+    },
+  ),
 );

@@ -1,44 +1,39 @@
-# Logs
-logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
-
+# dependencies & build output
 node_modules
 dist
-dist-ssr
-*.local
+coverage
+*.tsbuildinfo
+.vite
 
-# Editor directories and files
+# environment & secrets (never commit these)
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.jks
+*.keystore
+keystore.properties
+google-services.json
+GoogleService-Info.plist
+
+# logs & OS files
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+*.log
+.DS_Store
+Thumbs.db
+
+# editors
+.idea
 .vscode/*
 !.vscode/extensions.json
-.idea
-.DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
 
-# Environment & Secrets
-.env
-.env.*
-*.pem
-
-# Android Signing Keys & Build Outputs
-*.jks
-*.keystore
-android/app/release/
-
-# Environment & Secrets
-.env
-.env.*
-*.pem
-
-# Android Signing Keys & Build Outputs
-*.jks
-*.keystore
-android/app/release/
+# Android / Capacitor (only needed if you build an APK later)
+android/.gradle
+android/app/build
+android/build
+android/local.properties
+*.apk
+*.aab
