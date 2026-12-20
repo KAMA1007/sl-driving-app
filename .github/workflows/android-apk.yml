@@ -29,6 +29,16 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Cache Gradle packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
       - name: Install dependencies
         run: npm ci
 
@@ -41,9 +51,38 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
+      - name: Configure Google Maven Central mirror
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat <<'EOF' > ~/.gradle/init.d/maven-mirror.gradle
+          def googleMirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+
+          def useMirror = { repo ->
+            if (repo instanceof MavenArtifactRepository) {
+              def url = repo.url?.toString()
+              if (url && (url.startsWith('https://repo.maven.apache.org/maven2') ||
+                          url.startsWith('https://repo1.maven.org/maven2'))) {
+                repo.setUrl(googleMirror)
+              }
+            }
+          }
+
+          gradle.beforeSettings { settings ->
+            settings.pluginManagement.repositories.all useMirror
+            settings.dependencyResolutionManagement.repositories.all useMirror
+          }
+
+          allprojects {
+            buildscript {
+              repositories.all useMirror
+            }
+            repositories.all useMirror
+          }
+          EOF
+
       - name: Build debug APK
         working-directory: android
-        run: chmod +x gradlew && ./gradlew assembleDebug
+        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
