@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import './native/safeArea.css';
 import { registerAndroidBackHandler } from './native/androidPolish';
 import { FeedbackModal } from './components/FeedbackModal';
@@ -13,7 +13,7 @@ const THEME_COLOR = { dark: '#0f172a', light: '#f1f5f9' } as const;
 
 export default function App() {
   const view = useQuizStore((s) => s.view);
-  const setView = (v: 'home') => useQuizStore.setState({ view: v });
+  const goHome = useQuizStore((s) => s.goHome);
   const theme = useQuizStore((s) => s.theme);
   const language = useQuizStore((s) => s.language);
   const resumeCheck = useQuizStore((s) => s.resumeCheck);
@@ -46,12 +46,12 @@ export default function App() {
         return true;
       }
       if (view === 'quiz' || view === 'results') {
-        setView('home');
+        goHome();
         return true;
       }
       return false;
     });
-  }, [feedbackOpen, setView, view]);
+  }, [feedbackOpen, goHome, view]);
 
   return (
     <div className="safe-top safe-bottom flex min-h-dvh flex-col bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
@@ -72,3 +72,4 @@ export default function App() {
     </div>
   );
 }
+
