@@ -1,11 +1,10 @@
 import { Capacitor } from '@capacitor/core';
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
 
-const VERSION_URL =
-  'https://github.com/KAMA1007/sl-driving-app/releases/latest/download/version.json';
+const VERSION_URL = import.meta.env.VITE_OTA_VERSION_URL as string | undefined;
 
 export async function initOtaUpdater() {
-  if (!Capacitor.isNativePlatform()) return;
+  if (!Capacitor.isNativePlatform() || !VERSION_URL) return;
 
   try {
     await CapacitorUpdater.notifyAppReady();

@@ -24,7 +24,10 @@ jobs:
           cache: npm
 
       - run: npm ci
-      - run: npm run build
+      - name: Build
+        env:
+          VITE_OTA_VERSION_URL: https://github.com/KAMA1007/sl-driving-app/releases/latest/download/version.json
+        run: npm run build
 
       - name: Create OTA bundle and version.json
         run: |
