@@ -1,4 +1,4 @@
-name: Build Android APK
+﻿name: Build Android APK
 
 on:
   workflow_dispatch:
@@ -48,6 +48,9 @@ jobs:
 
       - name: Add Android platform
         run: npx cap add android
+      - name: Generate Android assets
+        run: npx @capacitor/assets generate --android
+
 
       - name: Sync Capacitor
         run: npx cap sync android
