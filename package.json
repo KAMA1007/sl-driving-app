@@ -20,6 +20,7 @@
   "dependencies": {
     "@capacitor/android": "^9.2.0",
     "@capacitor/core": "^9.2.0",
+    "@capgo/capacitor-updater": "^9.1.7",
     "@fontsource/noto-sans-sinhala": "^5.3.1",
     "@fontsource/noto-sans-tamil": "^5.3.1",
     "@tailwindcss/vite": "^4.3.5",

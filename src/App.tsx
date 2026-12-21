@@ -1,6 +1,7 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import './native/safeArea.css';
 import { registerAndroidBackHandler } from './native/androidPolish';
+import { initOtaUpdater } from './lib/otaUpdater';
 import { FeedbackModal } from './components/FeedbackModal';
 import { ui } from './lib/ui';
 import { useQuizStore } from './store/useQuizStore';
@@ -32,8 +33,10 @@ export default function App() {
 
   useEffect(() => {
     resumeCheck();
+    void initOtaUpdater();
     const onVisible = () => {
       if (document.visibilityState === 'visible') resumeCheck();
+    void initOtaUpdater();
     };
     document.addEventListener('visibilitychange', onVisible);
     return () => document.removeEventListener('visibilitychange', onVisible);

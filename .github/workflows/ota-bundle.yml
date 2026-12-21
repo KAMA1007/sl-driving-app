@@ -1,0 +1,44 @@
+name: Publish OTA Bundle
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'index.html'
+      - 'public/**'
+      - 'package.json'
+
+permissions:
+  contents: write
+
+jobs:
+  publish-ota:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build
+
+      - name: Create OTA bundle and version.json
+        run: |
+          VERSION="ota-${{ github.run_number }}"
+          cd dist
+          zip -r ../bundle.zip .
+          cd ..
+          echo "{\"version\":\"$VERSION\",\"url\":\"https://github.com/${{ github.repository }}/releases/latest/download/bundle.zip\"}" > version.json
+
+      - name: Upload to GitHub Release (ota-latest)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ota-latest
+          name: Latest OTA Bundle
+          files: |
+            bundle.zip
+            version.json
